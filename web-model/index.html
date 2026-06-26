@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Embedded Vehicle Control Demonstrator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">ESP32 vehicle-control demonstrator</p>
+        <h1>Vehicle Control Unit Model</h1>
+        <p class="summary">Interactive control-unit model for operator inputs, safety-state logic, HMI feedback, fault recovery, derating, and CAN-style module messages.</p>
+      </div>
+      <div class="status-card">
+        <span>Controller State</span>
+        <strong id="state">BOOT</strong>
+        <small id="command">SELF_CHECK</small>
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <form class="controls" id="controls">
+        <div class="control-header">
+          <span>Operator Controls</span>
+          <button type="button" id="safeReset">Safe reset</button>
+        </div>
+
+        <label>Joystick X <output id="joyXOut">0</output><input id="joystickX" type="range" min="-100" max="100" value="0" /></label>
+        <label>Joystick Y <output id="joyYOut">0</output><input id="joystickY" type="range" min="-100" max="100" value="0" /></label>
+        <label>Throttle <output id="throttleOut">0%</output><input id="throttle" type="range" min="0" max="100" value="0" /></label>
+        <label>Receiver pulse <output id="receiverOut">1500 us</output><input id="receiverPulseUs" type="range" min="800" max="2200" value="1500" /></label>
+        <label>Battery <output id="batteryOut">12000 mV</output><input id="batteryMv" type="range" min="9500" max="13000" step="50" value="12000" /></label>
+
+        <div class="switch-grid">
+          <label><input id="driveSwitch" type="checkbox" /> Drive enable</label>
+          <label><input id="implementSwitch" type="checkbox" /> Implement enable</label>
+          <label><input id="emergencyStop" type="checkbox" /> Emergency stop</label>
+          <label><input id="reset" type="checkbox" /> Reset request</label>
+        </div>
+      </form>
+
+      <section class="hmi">
+        <div class="scenario-panel">
+          <div class="control-header"><span>Validation Scenarios</span><button type="button" id="tickOnce">Tick</button></div>
+          <div class="scenario-grid" id="scenarios"></div>
+        </div>
+
+        <div class="hmi-screen">
+          <div class="hmi-row"><span>Mode</span><strong id="hmiMode">BOOT</strong></div>
+          <div class="hmi-row"><span>Fault</span><strong id="fault">NONE</strong></div>
+          <div class="hmi-row"><span>Warning</span><strong id="warning">NONE</strong></div>
+          <div class="hmi-row"><span>Transition</span><strong id="transition">BOOT</strong></div>
+          <div class="hmi-row"><span>Counter</span><strong id="counter">0</strong></div>
+          <div class="bar-label"><span>Drive PWM</span><b id="drivePwmText">0</b></div>
+          <div class="bar"><i id="drivePwmBar"></i></div>
+          <div class="bar-label"><span>Steering</span><b id="steeringText">0%</b></div>
+          <div class="bar"><i id="steeringBar"></i></div>
+          <div class="lamp-row">
+            <span id="driveLamp">DRIVE</span>
+            <span id="implementLamp">IMPLEMENT</span>
+            <span id="warningLamp">WARNING</span>
+            <span id="faultLamp">FAULT</span>
+          </div>
+        </div>
+
+        <div class="split-panel">
+          <div class="can-log">
+            <div class="control-header"><span>CAN-style Messages</span><small>serial log mirror</small></div>
+            <ol id="messages"></ol>
+          </div>
+          <div class="fault-log">
+            <div class="control-header"><span>Fault History</span><small>latched diagnostics</small></div>
+            <ol id="faultHistory"></ol>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="control-core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

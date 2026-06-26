@@ -1,0 +1,26 @@
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Codex/local agent metadata
+.agents/
+.codex/
+
+# PlatformIO build output
+.pio/
+firmware/.pio/
+firmware/.vscode/
+
+# Node/local dependencies
+node_modules/
+npm-debug.log*
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs and generated captures
+*.log
+screenshots/
+recordings/
