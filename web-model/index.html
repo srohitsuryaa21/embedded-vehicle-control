@@ -3,80 +3,133 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Embedded Vehicle Control Demonstrator</title>
+  <title>Vehicle Control Training Simulator</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="shell">
-    <section class="hero">
+  <main class="game-shell">
+    <header class="topbar">
       <div>
-        <p class="eyebrow">ESP32 vehicle-control demonstrator</p>
-        <h1>Vehicle Control Unit Model</h1>
-        <p class="summary">Interactive control-unit model for operator inputs, safety-state logic, HMI feedback, fault recovery, derating, and CAN-style module messages.</p>
+        <p class="eyebrow">ESP32 vehicle-control training game</p>
+        <h1>Operator Safety Simulator</h1>
+        <p class="summary">Drive the machine, trigger faults, recover safely, and watch how the controller protects the vehicle.</p>
       </div>
-      <div class="status-card">
-        <span>Controller State</span>
+      <div class="scoreboard" id="scoreboard">
+        <span>Controller</span>
         <strong id="state">BOOT</strong>
         <small id="command">SELF_CHECK</small>
       </div>
+    </header>
+
+    <section class="play-layout">
+      <section class="game-card arena-card">
+        <div class="scene-hud">
+          <div>
+            <span>Mission</span>
+            <strong id="missionTitle">Wake up the controller</strong>
+          </div>
+          <div>
+            <span>Safety Coach</span>
+            <strong id="coachText">Keep the joystick centered while the controller boots.</strong>
+          </div>
+        </div>
+
+        <div class="arena" id="arena" aria-label="Vehicle simulator scene">
+          <div class="skyline"><i></i><i></i><i></i></div>
+          <div class="signal-tower"><span></span></div>
+          <div class="warning-banner" id="sceneBanner">OUTPUTS DISABLED</div>
+          <div class="road">
+            <div class="lane-markers"></div>
+            <div class="vehicle" id="vehicle">
+              <div class="beacon"></div>
+              <div class="cab"></div>
+              <div class="body"></div>
+              <div class="blade" id="blade"></div>
+              <div class="wheel front"></div>
+              <div class="wheel rear"></div>
+            </div>
+          </div>
+          <div class="terrain"><span></span><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="quick-missions" id="scenarios"></div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="game-card control-pad">
+          <div class="panel-title">
+            <span>Operator Controls</span>
+            <button type="button" id="safeReset">Safe reset</button>
+          </div>
+
+          <form id="controls">
+            <label class="slider-row">
+              <span>Steer</span>
+              <output id="joyXOut">0</output>
+              <input id="joystickX" type="range" min="-100" max="100" value="0" />
+            </label>
+            <label class="slider-row">
+              <span>Direction</span>
+              <output id="joyYOut">0</output>
+              <input id="joystickY" type="range" min="-100" max="100" value="0" />
+            </label>
+            <label class="slider-row">
+              <span>Throttle</span>
+              <output id="throttleOut">0%</output>
+              <input id="throttle" type="range" min="0" max="100" value="0" />
+            </label>
+            <label class="slider-row compact">
+              <span>Radio pulse</span>
+              <output id="receiverOut">1500 us</output>
+              <input id="receiverPulseUs" type="range" min="800" max="2200" value="1500" />
+            </label>
+            <label class="slider-row compact">
+              <span>Battery</span>
+              <output id="batteryOut">12000 mV</output>
+              <input id="batteryMv" type="range" min="9500" max="13000" step="50" value="12000" />
+            </label>
+
+            <div class="switch-grid">
+              <label class="switch-tile"><input id="driveSwitch" type="checkbox" /><span>Drive</span></label>
+              <label class="switch-tile"><input id="implementSwitch" type="checkbox" /><span>Implement</span></label>
+              <label class="switch-tile danger"><input id="emergencyStop" type="checkbox" /><span>E-stop</span></label>
+              <label class="switch-tile"><input id="reset" type="checkbox" /><span>Reset</span></label>
+            </div>
+          </form>
+        </section>
+
+        <section class="game-card status-panel">
+          <div class="panel-title"><span>Machine Status</span><button type="button" id="tickOnce">Tick</button></div>
+          <div class="status-grid">
+            <div><span>Mode</span><strong id="hmiMode">BOOT</strong></div>
+            <div><span>Fault</span><strong id="fault">NONE</strong></div>
+            <div><span>Warning</span><strong id="warning">NONE</strong></div>
+            <div><span>Transition</span><strong id="transition">BOOT</strong></div>
+          </div>
+          <div class="meter-label"><span>Drive power</span><b id="drivePwmText">0</b></div>
+          <div class="meter"><i id="drivePwmBar"></i></div>
+          <div class="meter-label"><span>Steering angle</span><b id="steeringText">0%</b></div>
+          <div class="meter"><i id="steeringBar"></i></div>
+          <div class="lamp-row">
+            <span id="driveLamp">Drive</span>
+            <span id="implementLamp">Tool</span>
+            <span id="warningLamp">Warn</span>
+            <span id="faultLamp">Fault</span>
+          </div>
+          <p class="counter">Control ticks: <strong id="counter">0</strong></p>
+        </section>
+      </aside>
     </section>
 
-    <section class="dashboard">
-      <form class="controls" id="controls">
-        <div class="control-header">
-          <span>Operator Controls</span>
-          <button type="button" id="safeReset">Safe reset</button>
-        </div>
-
-        <label>Joystick X <output id="joyXOut">0</output><input id="joystickX" type="range" min="-100" max="100" value="0" /></label>
-        <label>Joystick Y <output id="joyYOut">0</output><input id="joystickY" type="range" min="-100" max="100" value="0" /></label>
-        <label>Throttle <output id="throttleOut">0%</output><input id="throttle" type="range" min="0" max="100" value="0" /></label>
-        <label>Receiver pulse <output id="receiverOut">1500 us</output><input id="receiverPulseUs" type="range" min="800" max="2200" value="1500" /></label>
-        <label>Battery <output id="batteryOut">12000 mV</output><input id="batteryMv" type="range" min="9500" max="13000" step="50" value="12000" /></label>
-
-        <div class="switch-grid">
-          <label><input id="driveSwitch" type="checkbox" /> Drive enable</label>
-          <label><input id="implementSwitch" type="checkbox" /> Implement enable</label>
-          <label><input id="emergencyStop" type="checkbox" /> Emergency stop</label>
-          <label><input id="reset" type="checkbox" /> Reset request</label>
-        </div>
-      </form>
-
-      <section class="hmi">
-        <div class="scenario-panel">
-          <div class="control-header"><span>Validation Scenarios</span><button type="button" id="tickOnce">Tick</button></div>
-          <div class="scenario-grid" id="scenarios"></div>
-        </div>
-
-        <div class="hmi-screen">
-          <div class="hmi-row"><span>Mode</span><strong id="hmiMode">BOOT</strong></div>
-          <div class="hmi-row"><span>Fault</span><strong id="fault">NONE</strong></div>
-          <div class="hmi-row"><span>Warning</span><strong id="warning">NONE</strong></div>
-          <div class="hmi-row"><span>Transition</span><strong id="transition">BOOT</strong></div>
-          <div class="hmi-row"><span>Counter</span><strong id="counter">0</strong></div>
-          <div class="bar-label"><span>Drive PWM</span><b id="drivePwmText">0</b></div>
-          <div class="bar"><i id="drivePwmBar"></i></div>
-          <div class="bar-label"><span>Steering</span><b id="steeringText">0%</b></div>
-          <div class="bar"><i id="steeringBar"></i></div>
-          <div class="lamp-row">
-            <span id="driveLamp">DRIVE</span>
-            <span id="implementLamp">IMPLEMENT</span>
-            <span id="warningLamp">WARNING</span>
-            <span id="faultLamp">FAULT</span>
-          </div>
-        </div>
-
-        <div class="split-panel">
-          <div class="can-log">
-            <div class="control-header"><span>CAN-style Messages</span><small>serial log mirror</small></div>
-            <ol id="messages"></ol>
-          </div>
-          <div class="fault-log">
-            <div class="control-header"><span>Fault History</span><small>latched diagnostics</small></div>
-            <ol id="faultHistory"></ol>
-          </div>
-        </div>
-      </section>
+    <section class="data-dock">
+      <div class="game-card can-log">
+        <div class="panel-title"><span>Controller Messages</span><small>CAN-style serial frames</small></div>
+        <ol id="messages"></ol>
+      </div>
+      <div class="game-card fault-log">
+        <div class="panel-title"><span>Fault Memory</span><small>what the controller latched</small></div>
+        <ol id="faultHistory"></ol>
+      </div>
     </section>
   </main>
 
